@@ -1,141 +1,194 @@
-import streamlit as st
 import json
 from datetime import datetime
-import sys
-import os
+import tkinter as tk
+from tkinter import messagebox, filedialog
+import matplotlib.pyplot as plt
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
-# ---------------- DATA ----------------
+# -------- VARIABLES --------
 version_float = 1.1
 
+# -------- QUESTIONS (15) --------
 questions = [
-    {"q": "How often do you feel overwhelmed by your responsibilities?",
+    {"q": "Notes are usually taken by handwriting rather than typing.",
+     "opts": [("Always",0),("Often",1),("Sometimes",2),("Rarely",3),("Never",4)]},
+
+    {"q": "Typing notes feels faster and more efficient than handwriting.",
+     "opts": [("Strongly disagree",0),("Disagree",1),("Neutral",2),("Agree",3),("Strongly agree",4)]},
+
+    {"q": "Handwritten notes help with better understanding of material.",
+     "opts": [("Strongly agree",0),("Agree",1),("Neutral",2),("Disagree",3),("Strongly disagree",4)]},
+
+    {"q": "Typed notes are easier to organize and review later.",
+     "opts": [("Strongly disagree",0),("Disagree",1),("Neutral",2),("Agree",3),("Strongly agree",4)]},
+
+    {"q": "More information is remembered when writing notes by hand.",
+     "opts": [("Always",0),("Often",1),("Sometimes",2),("Rarely",3),("Never",4)]},
+
+    {"q": "While typing, attention is often distracted by other applications.",
      "opts": [("Never",0),("Rarely",1),("Sometimes",2),("Often",3),("Always",4)]},
-    {"q": "How well do you sleep at night?",
-     "opts": [("Very well",0),("Fairly well",1),("Occasionally restless",2),("Often restless",3),("Very poorly",4)]},
-    {"q": "How often do you feel anxious about your academic performance?",
-     "opts": [("Never",0),("Rarely",1),("Sometimes",2),("Often",3),("Always",4)]},
-    {"q": "How would you rate your ability to concentrate on studies?",
-     "opts": [("Excellent",0),("Good",1),("Fair",2),("Poor",3),("Very poor",4)]},
-    {"q": "How often do you feel isolated from peers?",
-     "opts": [("Never",0),("Rarely",1),("Sometimes",2),("Often",3),("Always",4)]},
-    {"q": "How satisfied are you with your social life?",
-     "opts": [("Very satisfied",0),("Satisfied",1),("Neutral",2),("Dissatisfied",3),("Very dissatisfied",4)]},
-    {"q": "How often do you experience physical symptoms of stress (headaches, fatigue)?",
-     "opts": [("Never",0),("Rarely",1),("Sometimes",2),("Often",3),("Always",4)]},
-    {"q": "How well do you manage your time?",
-     "opts": [("Very well",0),("Well",1),("Adequately",2),("Poorly",3),("Very poorly",4)]},
-    {"q": "How often do you feel pressure to meet deadlines?",
-     "opts": [("Never",0),("Rarely",1),("Sometimes",2),("Often",3),("Always",4)]},
-    {"q": "How would you rate your overall mental well-being?",
-     "opts": [("Excellent",0),("Good",1),("Fair",2),("Poor",3),("Very poor",4)]},
-    {"q": "How often do you engage in relaxation activities?",
-     "opts": [("Daily",0),("Several times a week",1),("Weekly",2),("Rarely",3),("Never",4)]},
-    {"q": "How supported do you feel by your instructors?",
-     "opts": [("Very supported",0),("Supported",1),("Neutral",2),("Unsupported",3),("Very unsupported",4)]},
-    {"q": "How often do you worry about your future career?",
-     "opts": [("Never",0),("Rarely",1),("Sometimes",2),("Often",3),("Always",4)]},
-    {"q": "How would you rate your financial stress level?",
-     "opts": [("None",0),("Mild",1),("Moderate",2),("High",3),("Severe",4)]},
-    {"q": "How often do you feel optimistic about your academic journey?",
-     "opts": [("Always",0),("Often",1),("Sometimes",2),("Rarely",3),("Never",4)]}
+
+    {"q": "Handwriting notes requires deeper thinking about the material.",
+     "opts": [("Strongly agree",0),("Agree",1),("Neutral",2),("Disagree",3),("Strongly disagree",4)]},
+
+    {"q": "Typed notes are preferred for long lectures or large content.",
+     "opts": [("Strongly disagree",0),("Disagree",1),("Neutral",2),("Agree",3),("Strongly agree",4)]},
+
+    {"q": "Reviewing handwritten notes improves recall during exams.",
+     "opts": [("Always",0),("Often",1),("Sometimes",2),("Rarely",3),("Never",4)]},
+
+    {"q": "Typed notes often include more detailed information than handwritten notes.",
+     "opts": [("Strongly disagree",0),("Disagree",1),("Neutral",2),("Agree",3),("Strongly agree",4)]},
+
+    {"q": "It is easier to focus when taking notes by hand.",
+     "opts": [("Always",0),("Often",1),("Sometimes",2),("Rarely",3),("Never",4)]},
+
+    {"q": "Typing notes helps save time during lectures.",
+     "opts": [("Strongly disagree",0),("Disagree",1),("Neutral",2),("Agree",3),("Strongly agree",4)]},
+
+    {"q": "Handwritten notes are more useful for long-term memory.",
+     "opts": [("Strongly agree",0),("Agree",1),("Neutral",2),("Disagree",3),("Strongly disagree",4)]},
+
+    {"q": "Typed notes are preferred due to readability and neatness.",
+     "opts": [("Strongly disagree",0),("Disagree",1),("Neutral",2),("Agree",3),("Strongly agree",4)]},
+
+    {"q": "Combining both handwriting and typing improves learning outcomes.",
+     "opts": [("Strongly disagree",0),("Disagree",1),("Neutral",2),("Agree",3),("Strongly agree",4)]}
 ]
 
+# -------- STATES --------
 psych_states = {
-    "Very Low Stress": (0, 15),
-    "Low Stress": (16, 30),
-    "Moderate Stress": (31, 45),
-    "High Stress": (46, 60),
-    "Very High Stress": (61, 75),
-    "Severe Stress": (76, 90),
-    "Critical State": (91, 200)
+    "Strong Handwriting Preference (High Retention)": (0, 15),
+    "Balanced Method User (Effective Learning)": (16, 30),
+    "Moderate Retention (Method Dependent)": (31, 45),
+    "Typing Preference (Lower Retention Risk)": (46, 60)
 }
 
-# ---------------- HELPERS ----------------
-def validate_name(name: str) -> bool:
-    return len(name.strip()) > 0 and not any(c.isdigit() for c in name)
-
-def validate_dob(dob: str) -> bool:
-    try:
-        datetime.strptime(dob, "%Y-%m-%d")
-        return True
-    except:
-        return False
-
-def interpret_score(score: int) -> str:
+# -------- FUNCTIONS --------
+def interpret_score(score):
     for state, (low, high) in psych_states.items():
         if low <= score <= high:
             return state
     return "Unknown"
 
-def save_json(filename: str, data: dict):
+def save_json(filename, data):
     with open(filename, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
 
-# ---------------- STREAMLIT APP ----------------
-st.set_page_config(page_title="Student Psychological Survey")
-st.title("📝 Student Psychological Survey")
+# -------- GUI --------
+class SurveyApp:
+    def __init__(self, root):
+        self.root = root
+        root.title("Handwriting vs Typing Survey")
+        self.main_menu()
 
-st.info("Please fill out your details and answer all questions honestly.")
+    def clear(self):
+        for w in self.root.winfo_children():
+            w.destroy()
 
-# --- User Info ---
-name = st.text_input("Given Name")
-surname = st.text_input("Surname")
-dob = st.text_input("Date of Birth (YYYY-MM-DD)")
-sid = st.text_input("Student ID (digits only)")
+    def main_menu(self):
+        self.clear()
+        tk.Label(self.root, text="Survey Program", font=("Arial", 18)).pack(pady=10)
+        tk.Button(self.root, text="Start Survey", width=30, command=self.start).pack(pady=10)
 
-# --- Start Survey ---
-if st.button("Start Survey"):
+    def start(self):
+        self.index = 0
+        self.total_score = 0
+        self.answers = []
+        self.show_question()
 
-    # Validate inputs
-    errors = []
-    if not validate_name(name):
-        errors.append("Invalid given name.")
-    if not validate_name(surname):
-        errors.append("Invalid surname.")
-    if not validate_dob(dob):
-        errors.append("Invalid date of birth format. Use YYYY-MM-DD.")
-    if not sid.isdigit():
-        errors.append("Student ID must be digits only.")
+    def show_question(self):
+        self.clear()
 
-    if errors:
-        for e in errors:
-            st.error(e)
-    else:
-        st.success("All inputs are valid. Proceed to answer the questions below.")
+        q = questions[self.index]
 
-        total_score = 0
-        answers = []
+        tk.Label(self.root, text=f"Question {self.index+1}/15", font=("Arial", 14)).pack(pady=5)
+        tk.Label(self.root, text=q["q"], wraplength=400).pack(pady=10)
 
-        for idx, q in enumerate(questions):
-            opt_labels = [opt[0] for opt in q["opts"]]
-            choice = st.selectbox(f"Q{idx+1}. {q['q']}", opt_labels, key=f"q{idx}")
-            score = next(score for label, score in q["opts"] if label == choice)
-            total_score += score
-            answers.append({
-                "question": q["q"],
-                "selected_option": choice,
-                "score": score
-            })
+        self.var = tk.IntVar(value=-1)
 
-        status = interpret_score(total_score)
+        for i, (text, score) in enumerate(q["opts"]):
+            tk.Radiobutton(self.root, text=text, variable=self.var, value=i).pack(anchor="w")
 
-        st.markdown(f"## ✅ Your Result: {status}")
-        st.markdown(f"**Total Score:** {total_score}")
+        tk.Button(self.root, text="Next", command=self.next_q).pack(pady=10)
 
-        # Save results to JSON
-        record = {
-            "name": name,
-            "surname": surname,
-            "dob": dob,
-            "student_id": sid,
-            "total_score": total_score,
-            "result": status,
-            "answers": answers,
+    def next_q(self):
+        choice = self.var.get()
+        if choice == -1:
+            messagebox.showerror("Error", "Select an option")
+            return
+
+        q = questions[self.index]
+        text, score = q["opts"][choice]
+
+        self.total_score += score
+        self.answers.append({"question": q["q"], "answer": text, "score": score})
+
+        self.index += 1
+
+        if self.index >= len(questions):
+            self.finish()
+        else:
+            self.show_question()
+
+    def finish(self):
+        self.result = interpret_score(self.total_score)
+
+        self.clear()
+
+        tk.Label(self.root, text="Completed!", font=("Arial", 18)).pack(pady=10)
+        tk.Label(self.root, text=f"Score: {self.total_score}", font=("Arial", 14)).pack()
+        tk.Label(self.root, text=f"Result: {self.result}", font=("Arial", 14)).pack()
+
+        tk.Button(self.root, text="Show Graphs", command=self.show_graphs).pack(pady=10)
+        tk.Button(self.root, text="Save", command=self.save).pack(pady=5)
+        tk.Button(self.root, text="Menu", command=self.main_menu).pack(pady=5)
+
+    def show_graphs(self):
+        self.clear()
+
+        scores = [a["score"] for a in self.answers]
+        labels = [f"Q{i+1}" for i in range(len(scores))]
+
+        # BAR CHART
+        fig, ax = plt.subplots()
+        ax.bar(labels, scores)
+        ax.set_title("Scores per Question")
+        ax.set_xlabel("Questions")
+        ax.set_ylabel("Score")
+
+        canvas = FigureCanvasTkAgg(fig, master=self.root)
+        canvas.draw()
+        canvas.get_tk_widget().pack()
+
+        # PIE CHART
+        handwriting = sum(1 for s in scores if s <= 2)
+        typing = sum(1 for s in scores if s > 2)
+
+        fig2, ax2 = plt.subplots()
+        ax2.pie([handwriting, typing], labels=["Handwriting", "Typing"], autopct='%1.1f%%')
+        ax2.set_title("Preference Distribution")
+
+        canvas2 = FigureCanvasTkAgg(fig2, master=self.root)
+        canvas2.draw()
+        canvas2.get_tk_widget().pack()
+
+        tk.Button(self.root, text="Back", command=self.main_menu).pack(pady=10)
+
+    def save(self):
+        data = {
+            "score": self.total_score,
+            "result": self.result,
+            "answers": self.answers,
             "version": version_float
         }
 
-        json_filename = f"{sid}_result.json"
-        save_json(json_filename, record)
+        path = filedialog.asksaveasfilename(defaultextension=".json")
+        if path:
+            save_json(path, data)
+            messagebox.showinfo("Saved", "File saved!")
 
-        st.success(f"Your results are saved as {json_filename}")
-        st.download_button("Download your result JSON", json.dumps(record, indent=2), file_name=json_filename)
+# -------- RUN --------
+root = tk.Tk()
+app = SurveyApp(root)
+root.mainloop()
